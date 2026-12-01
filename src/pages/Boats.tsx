@@ -142,7 +142,7 @@ export function Boats() {
       </section>
 
       <footer className="account">
-        <span>Signed in as {session?.email}</span>
+        <span>Test Signed in as {session?.email}</span>
         <span className="row">
           {online && <button className="btn link small" onClick={() => setChangingPassword(true)}>Change password</button>}
           <button className="btn link small" onClick={signOut}><Icon name="log-out" size={16} /> Sign out</button>
