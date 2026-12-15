@@ -10,6 +10,7 @@ import { OfflineCard } from "../components/OfflineCard";
 import { usePhotoUrl } from "../components/usePhotoUrl";
 import * as store from "../data/store";
 import { useReloadOnReconnect } from "../lib/useOnline";
+import { LOCAL_ONLY } from "../lib/edition";
 import type { Boat, Deck } from "../data/types";
 import { plural } from "../lib/format";
 import { move } from "../lib/move";
@@ -89,7 +90,7 @@ export function BoatDecks() {
           </Link>
         )}
 
-        {!reordering && boat.phoneOnly && (
+        {!reordering && boat.phoneOnly && !LOCAL_ONLY && (
           <div className="card crew-link">
             <span className="thumb deck-thumb saved"><Icon name="smartphone" size={20} /></span>
             <span className="card-text">

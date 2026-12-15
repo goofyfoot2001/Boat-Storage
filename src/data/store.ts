@@ -3,6 +3,7 @@
 // With no signal, reads fall back to the copy of a boat saved on this device (see "Offline" below).
 // Boats kept only on this phone never reach Supabase: reads and changes go to the device (see "Phone-only boats").
 import { canThumb, makeDocThumb } from "../lib/docThumb";
+import { LOCAL_ONLY } from "../lib/edition";
 import * as local from "./offlineDb";
 import { supabase } from "./supabase";
 import type { Boat, Container, Deck, Item, ItemDocument, Location } from "./types";
@@ -27,7 +28,8 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
  * `id` (a boat, deck, location, container or item) on a phone-only boat always reads from the device.
  */
 async function readOr<T>(online: () => Promise<T>, offline: () => Promise<T>, id?: string): Promise<T> {
-  if (!navigator.onLine || (id && await phoneBoat(id))) return offline();
+  // The Play Store app has no cloud: everything is read from the phone.
+  if (LOCAL_ONLY || !navigator.onLine || (id && await phoneBoat(id))) return offline();
   try {
     return await online();
   } catch (err) {
@@ -192,7 +194,7 @@ export async function getBoat(id: string) {
 export type BoatHome = "cloud" | "phone";
 
 export async function addBoat(name: string, photo: Blob | null, sortOrder: number, home: BoatHome, userId: string) {
-  if (home === "phone") return addPhoneBoat(name, photo, sortOrder, userId);
+  if (home === "phone" || LOCAL_ONLY) return addPhoneBoat(name, photo, sortOrder, userId);
   // The id is made here so the photo can go straight into the new boat's folder. (The database makes
   // the creator the owner as the boat is saved, which is what then allows the upload.)
   const id = crypto.randomUUID();
@@ -620,7 +622,7 @@ async function uploadDocThumb(boatId: string, file: Blob, mime: string | null) {
  * Returns true if one was added.
  */
 export async function addMissingDocThumb(boatId: string, doc: ItemDocument) {
-  if (doc.thumbPath || !canThumb(doc.mimeType) || !navigator.onLine || await phoneBoat(doc.id)) return false;
+  if (LOCAL_ONLY || doc.thumbPath || !canThumb(doc.mimeType) || !navigator.onLine || await phoneBoat(doc.id)) return false;
   const { data } = await supabase.storage.from(DOCUMENTS).download(doc.path);
   if (!data) return false;
   const thumb_path = await uploadDocThumb(boatId, data, doc.mimeType);
@@ -673,6 +675,11 @@ const VIEWABLE = /^(application\/pdf|image\/|text\/plain)/;
 /** Whether this document is saved on this device (so it opens without signal). */
 export async function isDocumentSaved(doc: ItemDocument) {
   return !!(await local.get(FILES, local.fileKey(DOCUMENTS, doc.path)));
+}
+
+/** The document's file, if it's saved on this device. */
+export async function savedDocument(doc: ItemDocument) {
+  return (await local.get<local.SavedFile>(FILES, local.fileKey(DOCUMENTS, doc.path)))?.blob;
 }
 
 /** A link to open or download the document: from this device if saved there, otherwise a short-lived private link. */
@@ -1088,4 +1095,75 @@ function deletePhoneBoat(boatId: string) {
     snapCache = null;
     await pruneFiles();
   });
+}
+
+// ── Backup: every phone-only boat in one file ───────────────────────────────
+// A zip with backup.json (the boats) and files/<bucket>/<path> (their photos and documents).
+// Restoring adds the boats in the file to this phone, replacing any with the same id.
+
+const BACKUP_APP = "boat-storage-manager";
+
+interface BackupManifest { app: typeof BACKUP_APP; version: 1; createdAt: string; boats: Snapshot[] }
+
+export interface BackupSummary { boats: number; files: number }
+
+/** Every boat kept only on this phone, with its photos and documents, as one zip file. */
+export async function makeBackup(): Promise<{ zip: Uint8Array; summary: BackupSummary }> {
+  const { zipSync, strToU8 } = await import("fflate");
+  const boats = await phoneBoats();
+  const entries: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {};
+  let files = 0;
+  for (const key of new Set(boats.flatMap(s => s.fileKeys))) {
+    const saved = await local.get<local.SavedFile>(FILES, key);
+    if (!saved) continue;
+    // Photos and most documents are already compressed: store them as they are (much faster).
+    entries[`files/${key}`] = [new Uint8Array(await saved.blob.arrayBuffer()), { level: 0 }];
+    files++;
+  }
+  const manifest: BackupManifest = { app: BACKUP_APP, version: 1, createdAt: new Date().toISOString(), boats };
+  entries["backup.json"] = strToU8(JSON.stringify(manifest));
+  return { zip: zipSync(entries), summary: { boats: boats.length, files } };
+}
+
+/** Put the boats from a backup file back on this phone, as boats of `userId`. */
+export async function restoreBackup(file: Blob, userId: string): Promise<BackupSummary> {
+  const { unzipSync, strFromU8 } = await import("fflate");
+  let entries: Record<string, Uint8Array>;
+  try {
+    entries = unzipSync(new Uint8Array(await file.arrayBuffer()));
+  } catch {
+    throw new Error("That file isn't a Boat Storage Manager backup.");
+  }
+  let manifest: BackupManifest | undefined;
+  try { manifest = entries["backup.json"] && JSON.parse(strFromU8(entries["backup.json"])); } catch { /* checked below */ }
+  if (manifest?.app !== BACKUP_APP || !Array.isArray(manifest.boats)) throw new Error("That file isn't a Boat Storage Manager backup.");
+  if (manifest.version > 1) throw new Error("This backup was made by a newer version of the app. Please update the app first.");
+
+  return onPhone(async () => {
+    let files = 0;
+    for (const s of manifest!.boats) {
+      for (const key of s.fileKeys) {
+        const bytes = entries[`files/${key}`];
+        if (!bytes) continue;
+        const [bucket] = key.split("/");
+        await keepFile(bucket, key.slice(bucket.length + 1), new Blob([bytes as BlobPart], { type: mimeFromPath(key) }));
+        files++;
+      }
+      await local.put("snapshots", { ...s, phoneOnly: true, role: "owner", boat: { ...s.boat, user_id: userId } });
+    }
+    snapCache = null;
+    navigator.storage?.persist?.().catch(() => {});
+    return { boats: manifest!.boats.length, files };
+  });
+}
+
+/** Saved files keep their type in the backup only through their name. */
+function mimeFromPath(path: string) {
+  const ext = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase() ?? "";
+  return ({
+    jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic",
+    pdf: "application/pdf", txt: "text/plain", csv: "text/csv",
+    doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  } as Record<string, string>)[ext] ?? "application/octet-stream";
 }

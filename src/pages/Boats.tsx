@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth, useUserId } from "../auth";
 import { AppHeader } from "../components/AppHeader";
+import { BackupCard } from "../components/BackupCard";
 import { ConfirmDelete } from "../components/ConfirmDelete";
 import { Icon } from "../components/Icon";
 import { NamePhotoForm } from "../components/NamePhotoForm";
@@ -11,6 +12,7 @@ import { usePhotoUrl } from "../components/usePhotoUrl";
 import * as store from "../data/store";
 import type { Boat } from "../data/types";
 import { mayLoseSavedData } from "../lib/device";
+import { LOCAL_ONLY } from "../lib/edition";
 import { move } from "../lib/move";
 import { useOnline, useReloadOnReconnect } from "../lib/useOnline";
 
@@ -33,7 +35,8 @@ export function Boats() {
 
   const load = useCallback(async () => {
     const [list, counts, mine, waiting] = await Promise.all([
-      store.listBoats(), store.deckCounts(), store.myRoles(userId), store.myInvites(session?.email ?? "").catch(() => []),
+      store.listBoats(), store.deckCounts(), store.myRoles(userId),
+      LOCAL_ONLY ? [] : store.myInvites(session?.email ?? "").catch(() => []),
     ]);
     setBoats(list);
     setDeckCounts(counts);
@@ -76,7 +79,7 @@ export function Boats() {
           <button className="btn primary small" onClick={() => setReordering(false)}>Done</button>
         ) : (
           <>
-            {online && owned.length > 1 && (
+            {(online || LOCAL_ONLY) && owned.length > 1 && (
               <button className="icon-btn" onClick={() => setReordering(true)} aria-label="Reorder boats">
                 <Icon name="chevron-down" size={18} />
               </button>
@@ -115,8 +118,8 @@ export function Boats() {
         {boats && owned.length === 0 && (
           <div className="empty">
             <Icon name="anchor" size={48} />
-            <h3>{online ? "No boats of your own yet" : "No boats saved on this phone"}</h3>
-            <p>{online ? "Add your first boat to start mapping where everything is stored."
+            <h3>{online || LOCAL_ONLY ? "No boats of your own yet" : "No boats saved on this phone"}</h3>
+            <p>{online || LOCAL_ONLY ? "Add your first boat to start mapping where everything is stored."
               : "When you have signal, open a boat and use Offline → Save to this phone. Or add a boat that's kept only on this phone."}</p>
             <button className="btn primary" onClick={startAdding}><Icon name="plus" size={18} /> Add a boat</button>
           </div>
@@ -124,7 +127,7 @@ export function Boats() {
 
         {owned.map((boat, i) => (
           <BoatCard key={boat.id} boat={boat} deckCount={deckCounts[boat.id] ?? 0}
-            badge={boat.phoneOnly ? "On this phone" : undefined}
+            badge={boat.phoneOnly && !LOCAL_ONLY ? "On this phone" : undefined}
             reordering={reordering} isFirst={i === 0} isLast={i === owned.length - 1}
             onEdit={online || boat.phoneOnly ? () => setEditing(boat) : undefined} onMove={by => reorder(i, by)} />
         ))}
@@ -139,8 +142,15 @@ export function Boats() {
             ))}
           </>
         )}
+        {LOCAL_ONLY && !reordering && boats && <BackupCard hasBoats={owned.length > 0} onRestored={load} />}
       </section>
 
+      {LOCAL_ONLY ? (
+        <footer className="account">
+          <span>Everything is saved on this phone.</span>
+          <span className="version">Version {__BUILD__}</span>
+        </footer>
+      ) : (
       <footer className="account">
         <span>Signed in as {session?.email}</span>
         <span className="row">
@@ -149,6 +159,7 @@ export function Boats() {
         </span>
         <span className="version">Version {__BUILD__}</span>
       </footer>
+      )}
 
       {changingPassword && (
         <Sheet title={passwordChanged ? "Password changed" : "Change password"} onClose={() => { setChangingPassword(false); setPasswordChanged(false); }}>
@@ -168,7 +179,7 @@ export function Boats() {
           photoLabel="Boat picture" photoHint="Take a photo or choose one" submitLabel="Add boat"
           onSubmit={async (name, photo) => { await store.addBoat(name, photo ?? null, boats?.length ?? 0, online ? home : "phone", userId); await load(); }}
           onClose={() => setAdding(false)}>
-          <BoatHomeField value={online ? home : "phone"} onChange={setHome} online={online} />
+          {!LOCAL_ONLY && <BoatHomeField value={online ? home : "phone"} onChange={setHome} online={online} />}
         </NamePhotoForm>
       )}
 

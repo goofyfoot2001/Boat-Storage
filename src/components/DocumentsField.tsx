@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as store from "../data/store";
 import type { ItemDocument } from "../data/types";
 import { canThumb, typeColor } from "../lib/docThumb";
+import { LOCAL_ONLY, isNativeApp } from "../lib/edition";
+import { openOnPhone } from "../lib/nativeFiles";
 import { fileExt, formatBytes } from "../lib/format";
 import { Icon } from "./Icon";
 import { usePhotoUrl } from "./usePhotoUrl";
@@ -73,7 +75,7 @@ export function DocumentsField({ boatId, itemId, queued, onQueue, onChanged, rea
       try {
         await store.attachDocument(boatId, itemId, f);
       } catch {
-        setError(`Couldn't upload “${f.name}”. Please try again.`);
+        setError(LOCAL_ONLY ? `Couldn't add “${f.name}”. Please try again.` : `Couldn't upload “${f.name}”. Please try again.`);
       }
       setUploading(u => u.filter(n => n !== f.name));
     }
@@ -82,6 +84,15 @@ export function DocumentsField({ boatId, itemId, queued, onQueue, onChanged, rea
   }
 
   async function open(doc: ItemDocument) {
+    // The Play Store app hands the file to the phone's own viewer (PDF reader, Word, Sheets…).
+    if (isNativeApp) {
+      setError("");
+      const blob = await store.savedDocument(doc);
+      if (!blob) return setError(`“${doc.name}” isn't on this phone.`);
+      await openOnPhone(doc.name, blob, doc.mimeType)
+        .catch(() => setError(`No app on this phone can open “${doc.name}”.`));
+      return;
+    }
     // PDFs and pictures open in a new tab; Word, Excel and others download or open in the phone's viewer.
     const inTab = !!doc.mimeType && VIEWABLE.test(doc.mimeType);
     const tab = inTab ? window.open("", "_blank") : null; // opened right away so pop-up blockers allow it
@@ -148,12 +159,12 @@ export function DocumentsField({ boatId, itemId, queued, onQueue, onChanged, rea
           ))}
           {uploading.map(n => (
             <li key={`u${n}`} className="doc-uploading">
-              <span className="doc-open"><DocThumb name={n} /><span className="doc-name">{n}</span><span className="muted">Uploading…</span></span>
+              <span className="doc-open"><DocThumb name={n} /><span className="doc-name">{n}</span><span className="muted">{LOCAL_ONLY ? "Adding…" : "Uploading…"}</span></span>
             </li>
           ))}
         </ul>
       )}
-      {queued.length > 0 && <small className="field-hint">These upload when you save the item.</small>}
+      {queued.length > 0 && <small className="field-hint">{LOCAL_ONLY ? "These are added when you save the item." : "These upload when you save the item."}</small>}
 
       {readOnly && docs.length === 0 && <p className="muted">No documents.</p>}
       {!readOnly && (

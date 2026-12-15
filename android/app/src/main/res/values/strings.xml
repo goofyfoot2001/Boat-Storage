@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Boat Storage Manager</string>
+    <string name="title_activity_main">Boat Storage Manager</string>
+    <string name="package_name">com.boatstoragemanager.app</string>
+    <string name="custom_url_scheme">com.boatstoragemanager.app</string>
+</resources>

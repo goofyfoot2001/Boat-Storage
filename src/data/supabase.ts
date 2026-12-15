@@ -1,9 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { LOCAL_ONLY } from "../lib/edition";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
-if (!url || !key) {
+if (!LOCAL_ONLY && (!url || !key)) {
   throw new Error("Missing VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY. See .env.example.");
 }
 
@@ -13,4 +14,7 @@ if (!url || !key) {
  */
 export const openedFromPasswordReset = /type=recovery/.test(window.location.hash);
 
-export const supabase = createClient(url, key);
+/** In the Play Store app (no cloud) any use of it is a mistake, so it fails loudly instead. */
+export const supabase: SupabaseClient = LOCAL_ONLY
+  ? new Proxy({} as SupabaseClient, { get() { throw new Error("There's no cloud in this app."); } })
+  : createClient(url!, key!);

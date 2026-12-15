@@ -50,6 +50,8 @@ self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET" || !req.url.startsWith(SCOPE)) return;
   const url = new URL(req.url);
+  // Standalone pages (the Android app's privacy policy) aren't the app: never save them as its page.
+  if (url.pathname.endsWith("/privacy.html")) return;
   const isPage = req.mode === "navigate" || url.href.split("?")[0] === PAGE;
   event.respondWith(isPage ? pageFirstFromNetwork(req) : savedFirst(req));
 });

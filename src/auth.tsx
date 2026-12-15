@@ -1,6 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import * as store from "./data/store";
 import { openedFromPasswordReset, supabase } from "./data/supabase";
+import { LOCAL_ONLY } from "./lib/edition";
+
+/** The Play Store app has no accounts: everything belongs to whoever has the phone. */
+const LOCAL_SESSION: store.Session = { userId: "local", email: "" };
 
 interface AuthValue {
   session: store.Session | null;
@@ -15,6 +19,19 @@ interface AuthValue {
 const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  if (LOCAL_ONLY) return <LocalAuthProvider>{children}</LocalAuthProvider>;
+  return <CloudAuthProvider>{children}</CloudAuthProvider>;
+}
+
+function LocalAuthProvider({ children }: { children: ReactNode }) {
+  const value: AuthValue = {
+    session: LOCAL_SESSION, signIn: store.signIn, signUp: store.signUp, signOut: () => {},
+    choosingNewPassword: false, doneChoosingPassword: () => {},
+  };
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+function CloudAuthProvider({ children }: { children: ReactNode }) {
   // undefined = still checking whether someone is already signed in
   const [session, setSession] = useState<store.Session | null | undefined>(undefined);
   const [choosingNewPassword, setChoosingNewPassword] = useState(openedFromPasswordReset);

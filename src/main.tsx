@@ -14,9 +14,11 @@ import { LocationPage } from "./pages/LocationPage";
 import { SearchPage } from "./pages/SearchPage";
 import { Login } from "./pages/Login";
 import { startAutoUpdate } from "./lib/autoUpdate";
+import { LOCAL_ONLY, isNativeApp } from "./lib/edition";
 import "./styles.css";
 
-startAutoUpdate();
+// The Play Store app updates through the store, and its code is already on the phone.
+if (!isNativeApp) startAutoUpdate();
 
 // The 3D view brings in a large graphics library, so it only downloads when opened.
 const Deck3D = lazy(() => import("./pages/Deck3D"));
@@ -43,6 +45,8 @@ function App() {
       </main>
     );
   }
+
+  if (LOCAL_ONLY) return <LocalApp />;
 
   // Invite links work signed in or out.
   if (pathname.startsWith("/invite/")) {
@@ -71,6 +75,21 @@ function App() {
   );
 }
 
+/** The Play Store app: no sign-in, invites, crew or cloud copies; every boat is on the phone. */
+function LocalApp() {
+  return (
+    <Routes>
+      <Route path="/" element={<Boats />} />
+      <Route path="/boats/:boatId" element={<BoatDecks />} />
+      <Route path="/boats/:boatId/search" element={<SearchPage />} />
+      <Route path="/decks/:deckId" element={<DeckPlan />} />
+      <Route path="/decks/:deckId/3d" element={<Suspense fallback={<p className="hint centered">Loading 3D view…</p>}><Deck3D /></Suspense>} />
+      <Route path="/locations/:locationId" element={<LocationPage />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
 /** Refresh the boats kept on this device when the app opens, comes back to the front, or reconnects. */
 function KeepOfflineCopiesFresh({ userId }: { userId: string }) {
   useEffect(() => {
@@ -88,7 +107,7 @@ function KeepOfflineCopiesFresh({ userId }: { userId: string }) {
 }
 
 // Lets the app itself open with no signal (it's kept on the device after the first visit).
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+if (import.meta.env.PROD && !isNativeApp && "serviceWorker" in navigator) {
   navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {});
 }
 
