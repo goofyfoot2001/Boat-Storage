@@ -148,6 +148,7 @@ export function Boats() {
       {LOCAL_ONLY ? (
         <footer className="account">
           <span>Everything is saved on this phone.</span>
+          <SeaQuote />
           <span className="version">Version {__BUILD__}</span>
         </footer>
       ) : (
@@ -157,12 +158,7 @@ export function Boats() {
           {online && <button className="btn link small" onClick={() => setChangingPassword(true)}>Change password</button>}
           <button className="btn link small" onClick={signOut}><Icon name="log-out" size={16} /> Sign out</button>
         </span>
-        <figure className="sea-quote">
-          <div className="quote-rule" aria-hidden="true">
-            <span /><Icon name="anchor" size={15} color="var(--muted)" /><span />
-          </div>
-          <blockquote>“They say the sea is cold, but the sea contains the hottest blood of all.”</blockquote>
-        </figure>
+        <SeaQuote />
         <span className="version">Version {__BUILD__}</span>
       </footer>
       )}
@@ -207,6 +203,17 @@ export function Boats() {
         </ConfirmDelete>
       )}
     </div>
+  );
+}
+
+function SeaQuote() {
+  return (
+    <figure className="sea-quote">
+      <div className="quote-rule" aria-hidden="true">
+        <span /><Icon name="anchor" size={15} color="var(--muted)" /><span />
+      </div>
+      <blockquote>“They say the sea is cold, but the sea contains the hottest blood of all.”</blockquote>
+    </figure>
   );
 }
 
