@@ -67,6 +67,17 @@ img { display: block; max-width: 100%; }
 .account { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 36px; font-size: 13px; color: var(--muted); }
 .version { font-size: 11px; opacity: 0.7; }
 
+/* Ship's-log quote under the account footer */
+.sea-quote { margin: 24px auto 4px; max-width: 480px; padding: 0 32px; text-align: center; }
+.quote-rule { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); margin-bottom: 10px; }
+.quote-rule span { width: 56px; height: 1px; background: linear-gradient(90deg, transparent, var(--border)); }
+.quote-rule span:last-child { background: linear-gradient(90deg, var(--border), transparent); }
+.sea-quote blockquote {
+  margin: 0; padding: 0; border: 0;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-style: italic; font-size: 14px; line-height: 1.7; color: var(--text-2);
+}
+
 /* ── Buttons ────────────────────────────────────────────────────────── */
 .icon-btn {
   width: 42px; height: 42px; border-radius: 50%; border: 0;
