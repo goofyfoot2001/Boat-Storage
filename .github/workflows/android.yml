@@ -47,7 +47,7 @@ jobs:
         run: |
           v="${VERSION#android-v}"
           echo "VERSION_NAME=$v" >> "$GITHUB_ENV"
-          echo "VERSION_CODE=$(( 100 + GITHUB_RUN_NUMBER ))" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$(( 1000 + GITHUB_RUN_NUMBER ))" >> "$GITHUB_ENV"
 
       - name: Android SDK platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null

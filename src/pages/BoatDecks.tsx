@@ -22,6 +22,32 @@ const DECK_FORM = {
   photoHint: "The manufacturer's deck diagram works best",
 };
 
+/** Under the deck picture: how to find a layout and crop it so the pins are easy to place. */
+function LayoutTips() {
+  return (
+    <details className="tips">
+      <summary><Icon name="layers" size={15} /> How to get a good layout picture</summary>
+      <ol>
+        <li>
+          <strong>Find your boat's layout.</strong> Search the web for your boat's make and model plus
+          “layout” or “accommodation plan” (e.g. <em>Catalina 30 interior layout</em>). Sales brochures, the owner's
+          manual and boat-for-sale listings often have one. Take a screenshot, or photograph the page straight on in good light.
+        </li>
+        <li>
+          <strong>Crop it closely.</strong> In your phone's photo editor, crop right to the edges of the boat so there's
+          almost no empty space around it. The bigger the boat is in the picture, the easier it is to place and tap pins.
+        </li>
+        <li>
+          <strong>Turn it sideways.</strong> A boat lying across the picture fills the screen best.
+        </li>
+        <li>
+          <strong>One picture per deck:</strong> the interior plan for below decks, a top view for the deck and cockpit.
+        </li>
+      </ol>
+    </details>
+  );
+}
+
 export function BoatDecks() {
   const { boatId } = useParams();
   const userId = useUserId();
@@ -139,7 +165,9 @@ export function BoatDecks() {
       {adding && (
         <NamePhotoForm title="Add a deck" {...DECK_FORM} submitLabel="Add deck"
           onSubmit={async (name, photo) => { await store.addDeck(boat.id, name, photo ?? null, decks.length); await load(); }}
-          onClose={() => setAdding(false)} />
+          onClose={() => setAdding(false)}>
+          <LayoutTips />
+        </NamePhotoForm>
       )}
 
       {editing && (
@@ -147,7 +175,9 @@ export function BoatDecks() {
           initialName={editing.name} initialPhotoPath={editing.photoPath}
           onSubmit={async (name, photo) => { await store.updateDeck(editing, name, photo); await load(); }}
           onDelete={() => { setDeleting(editing); setEditing(null); }}
-          onClose={() => setEditing(null)} />
+          onClose={() => setEditing(null)}>
+          <LayoutTips />
+        </NamePhotoForm>
       )}
 
       {deleting && (
