@@ -9,6 +9,8 @@ interface Props {
   namePlaceholder: string;
   photoLabel: string;
   photoHint: string;
+  /** Offer cropping right after a picture is chosen (deck layouts). */
+  cropPhoto?: boolean;
   initialName?: string;
   initialPhotoPath?: string | null;
   submitLabel: string;
@@ -49,7 +51,7 @@ export function NamePhotoForm(p: Props) {
         </label>
 
         <PhotoField label={p.photoLabel} hint={p.photoHint} savedPath={p.initialPhotoPath}
-          value={photo} onChange={v => { setPhoto(v); setError(""); }} onError={setError} />
+          value={photo} onChange={v => { setPhoto(v); setError(""); }} onError={setError} crop={p.cropPhoto} />
 
         {p.children}
 

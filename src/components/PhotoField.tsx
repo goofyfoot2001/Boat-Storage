@@ -1,5 +1,6 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { shrinkImage } from "../lib/image";
+import { CropSheet } from "./CropSheet";
 import { Icon } from "./Icon";
 import { usePhotoUrl } from "./usePhotoUrl";
 
@@ -7,19 +8,23 @@ import { usePhotoUrl } from "./usePhotoUrl";
  * Optional picture picker. `value`: undefined = keep the saved one (`savedPath`),
  * null = removed, Blob = newly picked.
  */
-export function PhotoField({ label, hint, savedPath, value, onChange, onError }: {
+export function PhotoField({ label, hint, savedPath, value, onChange, onError, crop }: {
   label: string;
   hint: string;
   savedPath?: string | null;
   value: Blob | null | undefined;
   onChange: (v: Blob | null) => void;
   onError: (message: string) => void;
+  /** Open the crop screen after a picture is chosen (deck layouts). */
+  crop?: boolean;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
   const preview = usePhotoUrl(value === undefined ? savedPath : value);
 
   async function pick(file: File | undefined) {
     if (!file) return;
+    if (crop) return setCropping(file);
     try {
       onChange(await shrinkImage(file));
     } catch {
@@ -47,6 +52,10 @@ export function PhotoField({ label, hint, savedPath, value, onChange, onError }:
       )}
       <input ref={fileRef} type="file" accept="image/*" hidden
         onChange={e => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+      {cropping && (
+        <CropSheet file={cropping} onCancel={() => setCropping(null)}
+          onDone={blob => { setCropping(null); onChange(blob); }} />
+      )}
     </div>
   );
 }

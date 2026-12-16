@@ -20,6 +20,7 @@ const DECK_FORM = {
   namePlaceholder: "e.g. Main Deck, Lower Cabin",
   photoLabel: "Deck layout",
   photoHint: "The manufacturer's deck diagram works best",
+  cropPhoto: true,
 };
 
 /** Under the deck picture: how to find a layout and crop it so the pins are easy to place. */
