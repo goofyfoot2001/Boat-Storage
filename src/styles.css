@@ -554,3 +554,4 @@ button.doc-open:active { background: #EEF3F8; }
 .crop-handle.sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
 .crop-handle.se { right: -6px; bottom: -6px; cursor: nwse-resize; }
 .cropper-tools { display: flex; justify-content: center; gap: 8px; padding: 8px 16px 16px; flex-wrap: wrap; }
+.tips-video { display: block; width: 100%; max-width: 210px; margin: 8px auto 2px; border-radius: 12px; background: #0A1628; aspect-ratio: 1 / 2; }

@@ -35,8 +35,11 @@ function LayoutTips() {
           manual and boat-for-sale listings often have one. Take a screenshot, or photograph the page straight on in good light.
         </li>
         <li>
-          <strong>Crop it closely.</strong> In your phone's photo editor, crop right to the edges of the boat so there's
+          <strong>Crop it closely</strong> right to the edges of the boat, so there's
           almost no empty space around it. The bigger the boat is in the picture, the easier it is to place and tap pins.
+          The app helps: after you choose a picture, drag the corners in, as in this short video.
+          <video className="tips-video" src={`${import.meta.env.BASE_URL}help/crop-layout.mp4`}
+            poster={`${import.meta.env.BASE_URL}help/crop-layout.jpg`} controls muted playsInline preload="none" />
         </li>
         <li>
           <strong>Turn it sideways.</strong> A boat lying across the picture fills the screen best.
