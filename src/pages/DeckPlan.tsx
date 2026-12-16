@@ -12,6 +12,7 @@ import type { Boat, Deck, Location } from "../data/types";
 import { plural } from "../lib/format";
 import { useBoatRole } from "../lib/useBoatRole";
 import { has3DModel } from "../three/boatModels";
+import { LOCAL_ONLY } from "../lib/edition";
 
 /** The deck layout with its storage-location pins. Tap + or an empty spot to add a pin there. */
 export function DeckPlan() {
@@ -98,7 +99,8 @@ export function DeckPlan() {
               </p>
             )}
 
-            {has3DModel(deck.id) && (
+            {/* MoonlightLady's hand-built 3D model: website only, not in the Play Store app. */}
+            {!LOCAL_ONLY && has3DModel(deck.id) && (
               <Link className="btn block view-3d" to={`/decks/${deck.id}/3d`}>
                 <Icon name="box" size={18} /> View in 3D
               </Link>

@@ -21,7 +21,8 @@ import "./styles.css";
 if (!isNativeApp) startAutoUpdate();
 
 // The 3D view brings in a large graphics library, so it only downloads when opened.
-const Deck3D = lazy(() => import("./pages/Deck3D"));
+// Not in the Play Store app (LOCAL_ONLY), which leaves the 3D code and textures out of it.
+const Deck3D = LOCAL_ONLY ? () => null : lazy(() => import("./pages/Deck3D"));
 
 /** An invite opened before signing up (and confirming email) — pick it back up once signed in. */
 function pendingInvite() {
@@ -83,7 +84,6 @@ function LocalApp() {
       <Route path="/boats/:boatId" element={<BoatDecks />} />
       <Route path="/boats/:boatId/search" element={<SearchPage />} />
       <Route path="/decks/:deckId" element={<DeckPlan />} />
-      <Route path="/decks/:deckId/3d" element={<Suspense fallback={<p className="hint centered">Loading 3D view…</p>}><Deck3D /></Suspense>} />
       <Route path="/locations/:locationId" element={<LocationPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
